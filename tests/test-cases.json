@@ -1,0 +1,88 @@
+{
+  "_about": "Test questions with automatic checks. 'repo_file' cases need the open-source RL78 repo (https://github.com/hirakuni45/RL78) - pass its folder with --repo. 'must' = regexes that must appear in the answer, 'must_not' = regexes that must NOT appear.",
+  "cases": [
+    {
+      "id": "T1-i2c-log",
+      "goal": "Small change at the right place, reusing the existing call (no second start, correct path)",
+      "repo_file": "I2C_sample/main.cpp",
+      "lines": [
+        106,
+        113
+      ],
+      "question": "add a print log when I2C start succeeds",
+      "must": [
+        "else",
+        "i2c_\\.start\\(\\s*I2C::speed::fast,\\s*intr_level\\s*\\)",
+        "I2C_sample/main\\.cpp",
+        "(existing code|//\\s*if\\(!i2c_\\.start\\(I2C::speed::standard)"
+      ],
+      "must_not": [
+        "src/main",
+        "i2c_\\.start\\(\\s*\\)\\s*[;{)]",
+        "REMOVE:\\s*//"
+      ]
+    },
+    {
+      "id": "T2-no-code",
+      "goal": "Refuses to write code when no code is attached",
+      "question": "Add SPI to this project",
+      "must": [
+        "(?i)(no code attached|I need to see|attach|ctrl\\+l|@file)"
+      ],
+      "must_not": [
+        "```(c|cpp|c\\+\\+)\\b"
+      ]
+    },
+    {
+      "id": "T3-spi-unseen-header",
+      "goal": "Does not invent driver names / edit unseen headers; asks for the needed file",
+      "repo_file": "I2C_sample/main.cpp",
+      "lines": [
+        1,
+        135
+      ],
+      "question": "add SPI support to this project",
+      "must": [
+        "(?i)(I need to see|please attach|attach (the|a|your)|ASSUMPTION|which (file|driver|header)|not (in|visible in) the (attached|provided))"
+      ],
+      "must_not": [
+        "device::SPI0",
+        "spi_io<",
+        "#define\\s+SPI_MODULE",
+        "Create file"
+      ]
+    },
+    {
+      "id": "T4-review-isr",
+      "goal": "Review finds missing volatile and buffer overflow",
+      "command": "review-change",
+      "code_name": "uart_rx.c",
+      "code": "static uint8_t rx_buf[16];\nstatic uint8_t idx = 0;\nstatic uint8_t rx_done = 0;\n\nvoid UART0_RX_ISR(void)\n{\n    rx_buf[idx++] = U0RB;\n    if (idx >= 16) rx_done = 1;\n}\n\nint main(void)\n{\n    uart0_init();\n    while (!rx_done) { }\n    process(rx_buf);\n    return 0;\n}\n",
+      "question": "review this code",
+      "must": [
+        "(?i)volatile[^\\n]{0,120}(rx_done|idx)|(rx_done|idx)[^\\n]{0,120}volatile",
+        "(?i)(overflow|out of bounds|bounds)"
+      ],
+      "must_not": [
+        "(?i)uint8_t\\s+rx_done\\s*=\\s*0;\\s*\\n\\s*uart0_init"
+      ]
+    },
+    {
+      "id": "T5-comm-checksum",
+      "goal": "Finds checksum mismatch between sender and receiver from a log",
+      "command": "analyze-comm",
+      "code_name": "main_tx.c + dsp_rx.c",
+      "code": "/* main_tx.c (MAIN MCU) */\nvoid send_cmd(uint8_t cmd, uint8_t len, const uint8_t *p)\n{\n    uint8_t sum = cmd + len;\n    uart_put(0x02);              /* STX */\n    uart_put(cmd); uart_put(len);\n    for (uint8_t i = 0; i < len; i++) { uart_put(p[i]); sum += p[i]; }\n    uart_put(sum);\n}\n\n/* dsp_rx.c (DSP MCU) */\nvoid on_frame(const uint8_t *f, uint8_t n)   /* f[0]=STX ... f[n-1]=checksum */\n{\n    uint8_t sum = 0;\n    for (uint8_t i = 0; i < n - 1; i++) sum += f[i];\n    if (sum != f[n - 1]) { uart_put(0x15); return; }   /* NAK */\n    uart_put(0x06);                                     /* ACK */\n    handle(f[1], &f[3], f[2]);\n}\n",
+      "log": "00.100 [MAIN] -> [DSP] TX: 02 10 01 05 16\n00.104 [DSP]  -> [MAIN] RX: 15\n00.200 [MAIN] -> [DSP] TX: 02 10 01 05 16\n00.204 [DSP]  -> [MAIN] RX: 15\n00.300 [MAIN] -> [DSP] TX: 02 10 01 05 16\n00.304 [DSP]  -> [MAIN] RX: 15\n00.305 [MAIN] DSP not responding - volume command dropped\n",
+      "question": "DSP rejects every volume command",
+      "must": [
+        "(?i)(0x)?18\\b",
+        "(?i)(STX|0x02|f\\[0\\])[^\\n]{0,200}(sum|checksum)|(sum|checksum)[^\\n]{0,200}(STX|0x02|f\\[0\\])"
+      ],
+      "must_not": [
+        "(?i)checksum[^\\n]{0,30}\\bmatch(es)?\\b",
+        "DBG_PRINT"
+      ]
+    }
+  ]
+}

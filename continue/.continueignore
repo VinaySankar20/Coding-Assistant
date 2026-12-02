@@ -1,0 +1,36 @@
+# Files Continue should never index, search or read (build output, binaries, generated files)
+# Build output folders
+DefaultBuild/
+Debug/
+Release/
+build/
+out/
+obj/
+bin/
+# Object / binary / image files
+*.o
+*.obj
+*.a
+*.lib
+*.elf
+*.abs
+*.axf
+*.hex
+*.mot
+*.s19
+*.srec
+*.bin
+*.map
+*.lst
+*.lnk
+*.d
+# IDE / tool state
+.git/
+.vs/
+*.mtpj.*.user
+*.rcpc
+*.tmp
+# Large data
+*.zip
+*.7z
+*.pdf

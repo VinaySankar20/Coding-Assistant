@@ -1,0 +1,36 @@
+{
+    // User-level VS Code tasks (works in every folder, adds nothing to the firmware repo).
+    // Location: %APPDATA%\Code\User\tasks.json
+    // Run: Terminal -> Run Task... -> "Firmware: cppcheck current file"
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Firmware: cppcheck current file",
+            "type": "process",
+            "command": "C:\\Program Files\\Cppcheck\\cppcheck.exe",
+            "args": [
+                "--enable=warning,style,performance,portability",
+                "--inline-suppr",
+                "--quiet",
+                "--suppress=missingInclude",
+                "--suppress=missingIncludeSystem",
+                "--template={file}:{line}:{column}: {severity}: {message} [{id}]",
+                "${file}"
+            ],
+            "problemMatcher": {
+                "owner": "cppcheck",
+                "source": "cppcheck",
+                "fileLocation": ["absolute"],
+                "severity": "warning",
+                "pattern": {
+                    "regexp": "^(.*):(\\d+):(\\d+):\\s+(.*)$",
+                    "file": 1,
+                    "line": 2,
+                    "column": 3,
+                    "message": 4
+                }
+            },
+            "presentation": { "reveal": "always", "clear": true }
+        }
+    ]
+}

@@ -1,0 +1,6 @@
+# Python cache
+__pycache__/
+*.pyc
+# New test reports (the baseline report is committed once with: git add -f)
+tests/results/*
+!tests/results/report-20261202-185853.md
